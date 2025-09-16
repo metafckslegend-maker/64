@@ -1,0 +1,63 @@
+name: WindowsRDP64GB
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */6 * * *'  # Auto restart every 24 hours
+
+jobs:
+  build:
+    name: Start Building...
+    runs-on: windows-2022-xlarge  # Windows runner with ~64 GB RAM
+    timeout-minutes: 2400           # Max 24 hours per job
+
+    steps:
+      - name: Direct Windows RDP Setup
+        run: |
+          Write-Host "🚀 Starting Windows RDP setup directly on 64GB runner..." -ForegroundColor Green
+          
+          # Download necessary scripts (replace with yours if needed)
+          Invoke-WebRequest -Uri "https://gitlab.com/userup908/my-rdp/-/raw/main/setup.py" -OutFile "setup.py"
+          Invoke-WebRequest -Uri "https://gitlab.com/userup908/my-rdp/-/raw/main/show.bat" -OutFile "show.bat"
+          Invoke-WebRequest -Uri "https://gitlab.com/userup908/my-rdp/-/raw/main/loop.bat" -OutFile "loop.bat"
+          
+          # Install Python packages
+          python.exe -m pip install requests pyautogui telegraph --quiet
+          
+          # Enable Remote Desktop
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -name "fDenyTSConnections" -value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          
+          # Set user password
+          net user runneradmin TheDisa1a
+          
+          # Run setup script
+          python setup.py
+          
+          Write-Host "✅ Setup completed! Check connection info below!" -ForegroundColor Green
+          
+      - name: Setup System User
+        run: |
+          net user runneradmin TheDisa1a
+          Write-Host "✅ System user configured" -ForegroundColor Green
+          
+      - name: Show Connection Info
+        run: |
+          Write-Host "
+          ╔══════════════════════════════════════╗
+          ║        WINDOWS RDP CONNECTION         ║  
+          ╚══════════════════════════════════════╝
+          
+          📋 Instructions:
+          • Username: runneradmin
+          • Password: TheDisa1a
+          • Connect using standard Windows Remote Desktop client
+          • Session lasts max 6 hours; auto restarts every 6 hours
+          " -ForegroundColor Cyan
+          
+      - name: Start RDP Service
+        run: cmd /c show.bat
+        
+      - name: Keep Session Active
+        run: |
+          Write-Host "🚀 Keeping session alive..." -ForegroundColor Yellow
+          cmd /c loop.bat
